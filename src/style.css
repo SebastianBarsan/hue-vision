@@ -410,6 +410,34 @@ button:disabled {
 }
 
 /* Hue Order game. */
+.hue-track {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+/* The fixed end colours: narrower than the blocks, with a pin so they read as not movable. */
+.hue-end {
+  position: relative;
+  flex: 0 0 28px;
+  height: 96px;
+  border-radius: 6px;
+  background: var(--button);
+}
+
+.hue-end::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.45);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.6);
+}
+
 .hue-row {
   display: flex;
   gap: 3px;
@@ -457,6 +485,19 @@ button:disabled {
   flex: 1;
   height: 32px;
   border-radius: 4px;
+}
+
+/* The fixed end colours in the result strips. */
+.hue-row.small span.end {
+  flex: 0 0 14px;
+}
+
+.hue-row.small span.end:first-child {
+  margin-right: 6px;
+}
+
+.hue-row.small span.end:last-child {
+  margin-left: 6px;
 }
 
 .hue-help {

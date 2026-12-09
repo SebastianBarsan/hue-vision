@@ -3,10 +3,10 @@ import { oklabToSrgb, srgbToOklab, type Vec3 } from './colour';
 /*
  * Hue Order: a scale of blocks blending from one colour to another (say red
  * to yellow) is shuffled, and the player sorts it back into order against the
- * clock. Either direction counts as sorted.
+ * clock. A fixed colour at each end shows which way round the scale goes.
  */
 
-export const BLOCKS = 15;
+export const BLOCKS = 13;
 export const TIME_MS = 30_000;
 export const MAX_POINTS = 1000;
 
@@ -17,7 +17,8 @@ export interface ScaleDef {
 }
 
 /*
- * End colours are vivid so the 15 blocks can be spaced as far apart as the
+ * End colours are vivid so the 15 colours (13 blocks plus the two fixed
+ * ends) can be spaced as far apart as the
  * screen allows: about 0.02 OKLab per step or more, roughly the smallest
  * difference people can see. Green to cyan isn't included because the screen
  * can't reach vivid enough colours in between.
@@ -35,6 +36,9 @@ export interface Scale {
   name: string;
   /** Block colours in sorted order (sRGB, 0–1 per channel); a block's id is its index. */
   colours: Vec3[];
+  /** Fixed colours either side of the blocks: one step before the first and after the last. */
+  start: Vec3;
+  end: Vec3;
 }
 
 export type Rng = () => number;
@@ -85,21 +89,26 @@ export function css([r, g, b]: Vec3): string {
 export function makeScale(rng: Rng, previous?: string): Scale {
   const choices = SCALES.filter((s) => s.name !== previous);
   const def = choices[Math.floor(rng() * choices.length)];
-  return { name: def.name, colours: blend(parseHex(def.from), parseHex(def.to), BLOCKS) };
+  const all = blend(parseHex(def.from), parseHex(def.to), BLOCKS + 2);
+  return { name: def.name, colours: all.slice(1, -1), start: all[0], end: all[BLOCKS + 1] };
 }
 
+/** Correct neighbours in a fully sorted order: every gap, including the two next to the fixed ends. */
+export const MAX_NEIGHBOURS = BLOCKS + 1;
+
 /**
- * Pairs of side-by-side blocks that are also next to each other in the
- * sorted scale. A fully sorted order, either way round, has BLOCKS - 1.
+ * Side-by-side pairs in the right order, counting the fixed end colours: the
+ * first block next to the start colour and the last next to the end colour
+ * count too. A fully sorted order has MAX_NEIGHBOURS.
  */
 export function correctNeighbours(order: readonly number[]): number {
-  let count = 0;
-  for (let i = 1; i < order.length; i++) if (Math.abs(order[i] - order[i - 1]) === 1) count++;
+  let count = (order[0] === 0 ? 1 : 0) + (order[order.length - 1] === order.length - 1 ? 1 : 0);
+  for (let i = 1; i < order.length; i++) if (order[i] - order[i - 1] === 1) count++;
   return count;
 }
 
 export function isSorted(order: readonly number[]): boolean {
-  return correctNeighbours(order) === order.length - 1;
+  return correctNeighbours(order) === order.length + 1;
 }
 
 /** Most correct neighbours a fresh shuffle may have, so it always needs real work. */
@@ -147,5 +156,5 @@ export function score(order: readonly number[], msLeft: number): number {
     const bonus = Math.min(1, Math.max(0, msLeft / (TIME_MS - PERFECT_MS)));
     return Math.round(ACCURACY_POINTS + (MAX_POINTS - ACCURACY_POINTS) * bonus);
   }
-  return Math.round((ACCURACY_POINTS * correctNeighbours(order)) / (order.length - 1));
+  return Math.round((ACCURACY_POINTS * correctNeighbours(order)) / (order.length + 1));
 }

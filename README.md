@@ -138,7 +138,7 @@ the sliders' current colour is your answer.
 ## Hue Order
 
 A game in the spirit of hue-ordering tests such as the Farnsworth D-15. A
-scale of **15 blocks** that blends from one colour to another is shuffled,
+scale of **13 blocks** that blends from one colour to another is shuffled,
 and you have **30 seconds** to put it back in order. Drag a block to move it, or tap two
 blocks to swap them (keyboard: Tab to a block, Enter on two blocks to swap).
 Press **Submit** when you think the scale is sorted. If it isn't, you're told
@@ -154,13 +154,16 @@ Submit, when time runs out, or on **Give up**.
   to the smallest difference people can see, so it's meant to be hard. Green →
   cyan is left out because the screen can't show vivid enough colours in
   between.
-- Either direction counts as sorted.
+- The scale's two end colours are fixed at each end of the row, so you can
+  see which way round it goes. They can't be moved, and only that direction
+  counts as sorted.
 - A fresh shuffle has at most 2 blocks already next to their correct
-  neighbour.
+  neighbour (counting the fixed ends).
 - **Points out of 1000**: a sorted scale scores 700 plus up to 300 for speed.
   Sorting it within the first 5 seconds earns the full 1000, and the bonus
   falls evenly to 0 at 30 seconds. When time runs out, an unsorted scale
-  scores 700 times the share of its 14 neighbouring pairs that are correct.
+  scores 700 times the share of its 14 neighbouring pairs (including the
+  two next to the fixed ends) that are correct.
   Giving up always scores 0.
 - Your best score is kept in the browser.
 

@@ -108,8 +108,12 @@
           <p id="hue-stage" class="stage">Can you put the colours back in order?</p>
           <p id="hue-message" class="message" aria-live="polite"></p>
           <div class="timer" aria-hidden="true"><span id="hue-timer"></span></div>
-          <div id="hue-row" class="hue-row" aria-label="Colour blocks"></div>
-          <p id="hue-help" class="note hue-help" aria-live="polite">Drag a block to move it, or tap two blocks to swap them.</p>
+          <div class="hue-track">
+            <span id="hue-start-colour" class="hue-end" title="Fixed start colour" aria-label="Fixed start colour" role="img"></span>
+            <div id="hue-row" class="hue-row" aria-label="Colour blocks"></div>
+            <span id="hue-end-colour" class="hue-end" title="Fixed end colour" aria-label="Fixed end colour" role="img"></span>
+          </div>
+          <p id="hue-help" class="note hue-help" aria-live="polite">The colours at each end are fixed. Drag a block to move it, or tap two blocks to swap them.</p>
           <div class="buttons">
             <button id="hue-start" type="button" class="primary">Start</button>
             <button id="hue-submit" type="button" class="primary" hidden>Submit</button>

@@ -4,6 +4,7 @@ import {
   css,
   isSorted,
   makeScale,
+  MAX_NEIGHBOURS,
   move,
   type Scale,
   score,
@@ -11,6 +12,7 @@ import {
   swap,
   TIME_MS,
 } from './hue-order';
+import type { Vec3 } from './colour';
 
 const rng = Math.random;
 const BEST_KEY = 'hue-order-best';
@@ -22,6 +24,8 @@ const stage = document.querySelector<HTMLElement>('#hue-stage')!;
 const message = document.querySelector<HTMLElement>('#hue-message')!;
 const timerBar = document.querySelector<HTMLElement>('#hue-timer')!;
 const row = document.querySelector<HTMLElement>('#hue-row')!;
+const startColour = document.querySelector<HTMLElement>('#hue-start-colour')!;
+const endColour = document.querySelector<HTMLElement>('#hue-end-colour')!;
 const startButton = document.querySelector<HTMLButtonElement>('#hue-start')!;
 const help = document.querySelector<HTMLElement>('#hue-help')!;
 const HELP = help.textContent!;
@@ -66,6 +70,8 @@ function render(): void {
     button.disabled = phase !== 'playing';
     button.classList.toggle('selected', id === selected);
   });
+  startColour.style.background = scale ? css(scale.start) : '';
+  endColour.style.background = scale ? css(scale.end) : '';
   // Moving a focused element blurs it, so put focus back for keyboard players.
   const focused = document.activeElement;
   row.replaceChildren(...order.map((id) => blocks[id]));
@@ -159,13 +165,18 @@ function saveBest(points: number): void {
   }
 }
 
+/** A small row of the blocks in `ids` order, between the fixed end colours. */
 function strip(target: HTMLElement, ids: readonly number[]): void {
+  const swatch = (colour: Vec3, end = false) => {
+    const span = document.createElement('span');
+    span.style.background = css(colour);
+    if (end) span.className = 'end';
+    return span;
+  };
   target.replaceChildren(
-    ...ids.map((id) => {
-      const span = document.createElement('span');
-      span.style.background = css(scale!.colours[id]);
-      return span;
-    }),
+    swatch(scale!.start, true),
+    ...ids.map((id) => swatch(scale!.colours[id])),
+    swatch(scale!.end, true),
   );
 }
 
@@ -188,7 +199,7 @@ function start(): void {
 function verdictText(gaveUp: boolean, msLeft: number): string {
   if (gaveUp) return 'You gave up';
   if (isSorted(order)) return `Sorted with ${(msLeft / 1000).toFixed(1)} seconds to spare!`;
-  return `${correctNeighbours(order)} of ${BLOCKS - 1} neighbours in the right place`;
+  return `${correctNeighbours(order)} of ${MAX_NEIGHBOURS} neighbours in the right place`;
 }
 
 /** End the round. Giving up scores nothing, whatever the order. */
@@ -210,9 +221,7 @@ function finish(gaveUp = false): void {
   pointsEl.textContent = String(points);
   verdictEl.textContent = verdictText(gaveUp, msLeft);
   strip(yoursRow, order);
-  // Show the sorted scale the same way round as the player's attempt.
-  const ascending = Array.from({ length: BLOCKS }, (_, i) => i);
-  strip(sortedRow, order.indexOf(0) <= order.indexOf(BLOCKS - 1) ? ascending : ascending.reverse());
+  strip(sortedRow, Array.from({ length: BLOCKS }, (_, i) => i));
   bestEl.textContent = points > best ? 'New best score!' : `Your best: ${best}`;
   againButton.focus();
 }

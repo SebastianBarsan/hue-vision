@@ -6,6 +6,7 @@ import {
   correctNeighbours,
   isSorted,
   makeScale,
+  MAX_NEIGHBOURS,
   MAX_POINTS,
   move,
   PERFECT_MS,
@@ -32,13 +33,13 @@ const first = () => 0;
 
 describe.each(SCALES.map((def) => [def.name, def] as const))('%s scale', (name) => {
   const scale = makeScale(() => SCALES.findIndex((s) => s.name === name) / SCALES.length + 1e-9);
-  const lab = scale.colours.map(srgbToOklab);
+  const lab = [scale.start, ...scale.colours, scale.end].map(srgbToOklab);
   const steps = lab.slice(1).map((c, i) => Math.hypot(...c.map((v, k) => v - lab[i][k])));
 
-  it(`has ${BLOCKS} blocks inside the screen gamut`, () => {
+  it(`has ${BLOCKS} blocks and two end colours inside the screen gamut`, () => {
     expect(scale.name).toBe(name);
     expect(scale.colours).toHaveLength(BLOCKS);
-    for (const colour of scale.colours) {
+    for (const colour of [scale.start, ...scale.colours, scale.end]) {
       for (const c of colour) {
         expect(c).toBeGreaterThanOrEqual(0);
         expect(c).toBeLessThanOrEqual(1);
@@ -72,16 +73,20 @@ describe('makeScale', () => {
 });
 
 describe('ordering', () => {
-  it('counts sorted orders either way round as sorted', () => {
+  it('counts only the order matching the fixed ends as sorted', () => {
     expect(isSorted(sorted)).toBe(true);
-    expect(isSorted([...sorted].reverse())).toBe(true);
-    expect(correctNeighbours(sorted)).toBe(BLOCKS - 1);
+    expect(correctNeighbours(sorted)).toBe(MAX_NEIGHBOURS);
+    expect(isSorted([...sorted].reverse())).toBe(false);
+    expect(correctNeighbours([...sorted].reverse())).toBe(0);
   });
 
   it('counts correct neighbours in a partly sorted order', () => {
-    // Two sorted halves joined the wrong way: only the join is wrong.
-    expect(correctNeighbours([7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5, 6])).toBe(13);
-    expect(isSorted([7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5, 6])).toBe(false);
+    // Two sorted halves swapped: the join and both fixed ends are wrong.
+    expect(correctNeighbours([6, 7, 8, 9, 10, 11, 12, 0, 1, 2, 3, 4, 5])).toBe(11);
+    expect(isSorted([6, 7, 8, 9, 10, 11, 12, 0, 1, 2, 3, 4, 5])).toBe(false);
+    // Sorted except block 1 is at the far end: the gaps either side of where it
+    // was and the one next to the fixed end colour are wrong.
+    expect(correctNeighbours([0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1])).toBe(11);
   });
 
   it('shuffles every block into a far-from-sorted order', () => {
@@ -108,12 +113,13 @@ describe('score', () => {
     expect(score(sorted, TIME_MS - PERFECT_MS)).toBe(MAX_POINTS);
     expect(score(sorted, TIME_MS - PERFECT_MS - 1000)).toBe(988);
     expect(score(sorted, (TIME_MS - PERFECT_MS) / 2)).toBe(850);
-    expect(score([...sorted].reverse(), 0)).toBe(700);
+    expect(score(sorted, 0)).toBe(700);
   });
 
   it('gives a share of 700 for an unsorted one', () => {
-    const order = [7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5, 6];
-    expect(score(order, TIME_MS)).toBe(650);
-    expect(score([0, 2, 4, 6, 8, 10, 12, 14, 1, 3, 5, 7, 9, 11, 13], 0)).toBe(0);
+    const order = [6, 7, 8, 9, 10, 11, 12, 0, 1, 2, 3, 4, 5];
+    expect(score(order, TIME_MS)).toBe(550);
+    expect(score([...sorted].reverse(), TIME_MS)).toBe(0);
+    expect(score([2, 4, 6, 8, 10, 12, 1, 3, 5, 7, 9, 11, 0], 0)).toBe(0);
   });
 });
