@@ -11,7 +11,9 @@ import {
 } from './colour-game';
 
 const rng = Math.random;
-const BEST_KEY = 'colour-recall-best';
+/** Separate bests with and without the hint. The older single best counts as with hint. */
+const BEST_KEYS = { hint: 'colour-recall-best', noHint: 'colour-recall-best-no-hint' };
+type Mode = keyof typeof BEST_KEYS;
 
 const play = document.querySelector<HTMLElement>('#game-play')!;
 const stage = document.querySelector<HTMLElement>('#game-stage')!;
@@ -40,6 +42,8 @@ let target: Hsb = START;
 let deadline = 0;
 /** Ends the hint flash; set only while the hint is showing. */
 let hintTimeout: number | undefined;
+/** Whether the hint was used this round, which decides which best score it counts for. */
+let usedHint = false;
 
 function guess(): Hsb {
   return { h: sliders.h.valueAsNumber, s: sliders.s.valueAsNumber, b: sliders.b.valueAsNumber };
@@ -60,6 +64,7 @@ function endHint(): void {
 function showHint(): void {
   if (phase !== 'adjust' || hintButton.disabled) return;
   hintButton.disabled = true;
+  usedHint = true;
   hintTimeout = setTimeout(() => {
     endHint();
     if (phase === 'adjust') paintSwatch();
@@ -86,17 +91,17 @@ function setSliders(colour: Hsb, enabled: boolean): void {
   paintSliders();
 }
 
-function readBest(): number {
+function readBest(mode: Mode): number {
   try {
-    return Number(localStorage.getItem(BEST_KEY)) || 0;
+    return Number(localStorage.getItem(BEST_KEYS[mode])) || 0;
   } catch {
     return 0;
   }
 }
 
-function saveBest(points: number): void {
+function saveBest(mode: Mode, points: number): void {
   try {
-    localStorage.setItem(BEST_KEY, String(points));
+    localStorage.setItem(BEST_KEYS[mode], String(points));
   } catch {
     // Storage can be unavailable (e.g. private windows); the best score is a nicety.
   }
@@ -125,6 +130,7 @@ function setPhase(next: Phase): void {
       break;
     case 'memorise':
       target = randomColour(rng);
+      usedHint = false;
       stage.textContent = 'Memorise this colour';
       swatch.style.background = css(target);
       swatch.textContent = '';
@@ -146,8 +152,9 @@ function setPhase(next: Phase): void {
 function showResult(): void {
   const g = guess();
   const points = score(target, g);
-  const best = readBest();
-  if (points > best) saveBest(points);
+  const mode: Mode = usedHint ? 'hint' : 'noHint';
+  const newBest = points > readBest(mode);
+  if (newBest) saveBest(mode, points);
 
   pointsEl.textContent = String(points);
   verdictEl.textContent = verdict(points);
@@ -155,7 +162,9 @@ function showResult(): void {
   document.querySelector<HTMLElement>('#result-guess')!.style.background = css(g);
   document.querySelector<HTMLElement>('#result-target-value')!.textContent = describe(target);
   document.querySelector<HTMLElement>('#result-guess-value')!.textContent = describe(g);
-  bestEl.textContent = points > best ? 'New best score!' : `Your best: ${best}`;
+  const cheer = newBest ? `New best ${usedHint ? 'with' : 'without'} hint! ` : '';
+  bestEl.textContent =
+    `${cheer}Your best without hint: ${readBest('noHint')} · with hint: ${readBest('hint')}`;
   againButton.focus();
 }
 

@@ -133,7 +133,8 @@ the sliders' current colour is your answer.
   a perceptually uniform colour space: `1000 × exp(−(distance / 0.12)²)`. An
   exact match scores 1000, a barely visible difference about 970, and being
   15° off in hue about 640.
-- Your best score is kept in the browser.
+- Two best scores are kept in the browser: one for rounds played without the
+  hint and one for rounds where you used it.
 
 ## Hue Order
 
