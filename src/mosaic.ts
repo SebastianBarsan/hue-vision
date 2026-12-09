@@ -235,7 +235,11 @@ function startOver(): void {
   renderAll();
 }
 
-restartButton.addEventListener('click', startOver);
+/** Go back to the practice round, as when the page first loads. */
+restartButton.addEventListener('click', () => {
+  setState(createInitialState(rng, state.suite));
+  renderAll();
+});
 againButton.addEventListener('click', startOver);
 
 window.addEventListener('resize', () => renderer.resize());
