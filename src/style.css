@@ -420,26 +420,14 @@ button:disabled {
   align-items: stretch;
 }
 
-/* The fixed end colours: narrower than the blocks, with a pin so they read as not movable. */
+/* The fixed end colours: framed with a ring so they read as not movable. */
 .hue-end {
-  position: relative;
-  flex: 0 0 28px;
+  flex: 0 0 34px;
   height: 96px;
   border-radius: 6px;
   background: var(--button);
-}
-
-.hue-end::after {
-  content: '';
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 0.45);
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.6);
+  outline: 2px solid var(--muted);
+  outline-offset: 2px;
 }
 
 .hue-row {
@@ -493,7 +481,9 @@ button:disabled {
 
 /* The fixed end colours in the result strips. */
 .hue-row.small span.end {
-  flex: 0 0 14px;
+  flex: 0 0 18px;
+  outline: 1px solid var(--muted);
+  outline-offset: 1px;
 }
 
 .hue-row.small span.end:first-child {
